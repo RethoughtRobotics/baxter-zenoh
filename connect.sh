@@ -43,6 +43,7 @@ trap cleanup EXIT
 CORRECTION_NODE="${SDK_DIR}/scripts/camera_correction_node.py"
 if [ -f "$CORRECTION_NODE" ]; then
     echo "Starting camera correction node..."
+    # shellcheck source=/dev/null
     (source "$ENV_SH" && python3 "$CORRECTION_NODE") &
     BG_PIDS+=($!)
 fi
