@@ -34,5 +34,35 @@ if ! ping -c1 -W2 10.42.0.2 &>/dev/null; then
 fi
 echo "Robot is reachable."
 
+SDK_DIR="$(realpath -m "$(dirname "$0")/../FinalProject/baxter_sdk")"
+ENV_SH="${SDK_DIR}/scripts/env.sh"
+BG_PIDS=()
+cleanup() { for p in "${BG_PIDS[@]}"; do kill "$p" 2>/dev/null; wait "$p" 2>/dev/null; done; }
+trap cleanup EXIT
+
+CORRECTION_NODE="${SDK_DIR}/scripts/camera_correction_node.py"
+if [ -f "$CORRECTION_NODE" ]; then
+    echo "Starting camera correction node..."
+    (source "$ENV_SH" && python3 "$CORRECTION_NODE") &
+    BG_PIDS+=($!)
+fi
+
+third_eye_running() {
+    pgrep -f "[c]omponent_container.*third_eye" >/dev/null
+}
+if ! third_eye_running; then
+    if grep -qsE 'ZED|STEREOLABS' /sys/bus/usb/devices/*/product \
+        || grep -qsx '2b03' /sys/bus/usb/devices/*/idVendor; then
+        CAMERA_LOG="${XDG_RUNTIME_DIR:-/tmp}/baxter_teleop/third_eye.log"
+        mkdir -p "$(dirname "$CAMERA_LOG")"
+        echo "Starting ZED third_eye camera (log: $CAMERA_LOG)..."
+        setsid bash -c "source '$ENV_SH' && exec ros2 launch baxter_interface third_eye_zed.launch.py" \
+            > "$CAMERA_LOG" 2>&1 < /dev/null &
+        BG_PIDS+=($!)
+    else
+        echo "WARNING: no ZED on USB, third_eye not started."
+    fi
+fi
+
 echo "Starting bridge..."
 docker run --rm --network=host "$IMAGE"

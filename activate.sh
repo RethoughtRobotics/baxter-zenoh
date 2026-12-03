@@ -3,7 +3,8 @@
 # Usage: source activate.sh   (or via the bax_msgs alias)
 
 # shellcheck source=/dev/null
-source /opt/ros/"${ROS_DISTRO:-kilted}"/setup.bash
+# The baxter_sdk workspace is built against Kilted; mixing distros breaks rclpy/rmw ABI.
+source /opt/ros/kilted/setup.bash
 
 # Baxter's ROS 2 message types come from the BaxterSDK workspace (see README).
 BAXTER_SDK="${BAXTER_SDK:-$HOME/BaxterSDK}"
