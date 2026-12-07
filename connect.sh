@@ -41,7 +41,11 @@ cleanup() { for p in "${BG_PIDS[@]}"; do kill "$p" 2>/dev/null; wait "$p" 2>/dev
 trap cleanup EXIT
 
 CORRECTION_NODE="${SDK_DIR}/scripts/camera_correction_node.py"
-if [ -f "$CORRECTION_NODE" ]; then
+# One correction node only: it also publishes the wrist cameras' JPEG copy, and a second one would
+# record every wrist frame twice.
+if pgrep -f "[c]amera_correction_node.py" >/dev/null; then
+    echo "Camera correction node already running."
+elif [ -f "$CORRECTION_NODE" ]; then
     echo "Starting camera correction node..."
     # shellcheck source=/dev/null
     (source "$ENV_SH" && python3 "$CORRECTION_NODE") &
