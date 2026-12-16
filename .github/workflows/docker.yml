@@ -7,6 +7,7 @@ on:
     paths:
       - Dockerfile
       - run_bridge.sh
+      - torque_executor.py
       - bridge_topics.yaml
       - ros1_msgs/**
       - ros2_msgs/**

@@ -64,6 +64,7 @@ CAMERA_SETTINGS="${CAMERA_SETTINGS-$DEFAULT_CAMERA_SETTINGS}"
 # with --torque) streams /robot/limb/<arm>/torque_target, so it idles otherwise. Restarted if it ever exits.
 # ROS 1 only, in a clean environment as above. TORQUE_EXECUTOR=0 (docker run -e) leaves it out.
 if [[ "${TORQUE_EXECUTOR:-1}" != 0 ]]; then
+        # shellcheck disable=SC2016  # $ARM and $PORT expand in the inner shell, on purpose
     for side in left:5005 right:5006; do
         env -i HOME="$HOME" PATH=/usr/bin:/bin ROS_MASTER_URI="$ROS_MASTER_URI" ROS_IP="$ROS_IP" ARM="${side%:*}" \
             PORT="${side#*:}" bash -c '
