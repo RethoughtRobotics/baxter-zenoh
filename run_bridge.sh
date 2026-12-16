@@ -60,4 +60,21 @@ CAMERA_SETTINGS="${CAMERA_SETTINGS-$DEFAULT_CAMERA_SETTINGS}"
             && echo "Opened $camera: $CAMERA_SETTINGS" || echo "WARNING: could not set up $camera" >&2
     done' &
 
+# The robot-side torque loop, one per arm (torque_executor.py): it torques an arm only while a sender (the teleop
+# with --torque) streams /robot/limb/<arm>/torque_target, so it idles otherwise. Restarted if it ever exits.
+# ROS 1 only, in a clean environment as above. TORQUE_EXECUTOR=0 (docker run -e) leaves it out.
+if [[ "${TORQUE_EXECUTOR:-1}" != 0 ]]; then
+    for side in left:5005 right:5006; do
+        env -i HOME="$HOME" PATH=/usr/bin:/bin ROS_MASTER_URI="$ROS_MASTER_URI" ROS_IP="$ROS_IP" ARM="${side%:*}" \
+            PORT="${side#*:}" bash -c '
+            source /opt/ros/one/setup.bash; source /ros1_ws/devel/setup.bash
+            until rostopic list >/dev/null 2>&1; do sleep 2; done
+            while true; do
+                python3 -u /torque_executor.py --arm "$ARM" --slider-port "$PORT"
+                echo "WARNING: $ARM torque executor exited ($?), restarting" >&2
+                sleep 2
+            done' &
+    done
+fi
+
 exec ros2 run ros1_bridge parameter_bridge

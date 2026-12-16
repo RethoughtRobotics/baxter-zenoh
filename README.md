@@ -102,6 +102,13 @@ ros2 topic pub --once /robot/set_super_enable std_msgs/msg/Bool "{data: true}"
 ros2 topic pub --once /robot/set_super_enable std_msgs/msg/Bool "{data: false}"
 ```
 
+**Torque control**
+
+The container also runs a torque loop for each arm (`torque_executor.py`, next to the robot, where a 1 kHz loop is
+possible). It idles until a sender streams `/robot/limb/<arm>/torque_target` (a setpoint and its feedforward torque),
+such as baxter_sdk's teleop with `--torque`, and lets go when the stream stops. Start the container with
+`-e TORQUE_EXECUTOR=0` to leave it out.
+
 ---
 
 ## 4. Next steps
