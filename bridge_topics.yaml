@@ -41,7 +41,9 @@ topics:
   - {topic: /robot/limb/right/joint_command, type: baxter_core_msgs/msg/JointCommand, queue_size: 1}
   # setpoints for the robot-side torque loop (baxter_sdk ros1/torque_executor.py), never read by Baxter
   - {topic: /robot/limb/left/torque_target, type: trajectory_msgs/msg/JointTrajectoryPoint, queue_size: 1}
+  - {topic: /robot/limb/left/torque_correction, type: trajectory_msgs/msg/JointTrajectory, queue_size: 1}
   - {topic: /robot/limb/right/torque_target, type: trajectory_msgs/msg/JointTrajectoryPoint, queue_size: 1}
+  - {topic: /robot/limb/right/torque_correction, type: trajectory_msgs/msg/JointTrajectory, queue_size: 1}
   - topic: /robot/limb/left/joint_command_timeout
     type: std_msgs/msg/Float64
     qos:
