@@ -63,7 +63,7 @@ def main():
         'goal': None,
         'goal_at': 0.0,
         'squeezed_at': 0.0,
-        'slider': 0.0,
+        'slider': 1.0,  # held, the hand owns the arm until a slider says otherwise
         's': 0.0,
         'x': None,
         'last_goal': None,
