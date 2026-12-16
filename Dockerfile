@@ -64,5 +64,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Entrypoint
 COPY bridge_topics.yaml /bridge_topics.yaml
 COPY run_bridge.sh /run_bridge.sh
+COPY torque_executor.py /torque_executor.py
 RUN chmod +x /run_bridge.sh
 ENTRYPOINT ["/run_bridge.sh"]
