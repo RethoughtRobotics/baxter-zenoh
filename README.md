@@ -10,7 +10,7 @@ ROS 1 Noetic hit end-of-life in May 2025. If you have a Baxter sitting in your l
 
 It runs a Docker container on your laptop that bridges all of Baxter's ROS 1 topics and services to ROS 2 using [`ros1_bridge`](https://github.com/RethoughtRobotics/ros1_bridge) over Zenoh. For a deep dive into how it works, see [Architecture](ARCHITECTURE.md).
 
-Looking for Sawyer? Checkout the same project for Sawyer [sawyer-zenoh](https://github.com/RethoughtRobotics/sawyer-zenoh)
+Looking for Sawyer? Checkout the same project for Sawyer [sawyer_zenoh](https://github.com/RethoughtRobotics/sawyer_zenoh)
 
 ---
 
