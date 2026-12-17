@@ -15,6 +15,11 @@ on:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # ROS-O (ros-one-desktop) currently supports Ubuntu 24.04 Noble distros only.
+        distro: [jazzy, kilted]
 
     permissions:
       contents: read
@@ -35,7 +40,11 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          build-args: |
+            ROS_DISTRO=${{ matrix.distro }}
           push: true
-          tags: |-
-            ghcr.io/rethoughtrobotics/baxter-zenoh:latest
-            ghcr.io/rethoughtrobotics/baxter-zenoh:${{ github.sha }}
+          tags: |
+            ghcr.io/rethoughtrobotics/baxter-zenoh:${{ matrix.distro }}
+            ghcr.io/rethoughtrobotics/baxter-zenoh:${{ matrix.distro }}-${{ github.sha }}
+            ${{ matrix.distro == 'kilted' && 'ghcr.io/rethoughtrobotics/baxter-zenoh:latest' || '' }}
+            ${{ matrix.distro == 'kilted' && format('ghcr.io/rethoughtrobotics/baxter-zenoh:{0}', github.sha) || '' }}
