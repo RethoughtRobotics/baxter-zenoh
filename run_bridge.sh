@@ -8,7 +8,7 @@ unset ROS_DOMAIN_ID
 
 source /opt/ros/one/setup.bash
 source /ros1_ws/devel/setup.bash
-source /opt/ros/kilted/setup.bash
+source "/opt/ros/${ROS_DISTRO:-kilted}/setup.bash"
 source /ros2_ws/install/setup.bash
 source /bridge_ws/install/local_setup.bash
 

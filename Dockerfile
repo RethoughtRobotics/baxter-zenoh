@@ -1,4 +1,6 @@
-FROM osrf/ros:kilted-desktop-full@sha256:c62c1847b106e214fe18b2b8c94222fd3d03897761cce3d16be063be6fc0461d
+ARG ROS_DISTRO=kilted
+FROM osrf/ros:${ROS_DISTRO}-desktop-full
+ARG ROS_DISTRO=kilted
 
 # ROS-O: Noetic on Ubuntu 24.04 Noble
 # Instructions from https://ros.packages.techfak.net
@@ -37,7 +39,7 @@ RUN git clone https://github.com/RethoughtRobotics/BaxterSDK /tmp/sdk && \
 COPY ros2_msgs/arm_navigation_msgs/ /ros2_ws/src/arm_navigation_msgs/
 
 RUN bash -c "\
-    source /opt/ros/kilted/setup.bash && \
+    source /opt/ros/${ROS_DISTRO}/setup.bash && \
     cd /ros2_ws && \
     colcon build --packages-select baxter_core_msgs baxter_maintenance_msgs arm_navigation_msgs"
 
@@ -51,15 +53,16 @@ RUN git clone https://github.com/RethoughtRobotics/ros1_bridge /bridge_ws/src/ro
 RUN bash -c "\
     source /opt/ros/one/setup.bash && \
     source /ros1_ws/devel/setup.bash && \
-    source /opt/ros/kilted/setup.bash && \
+    source /opt/ros/${ROS_DISTRO}/setup.bash && \
     source /ros2_ws/install/setup.bash && \
     cd /bridge_ws && \
     colcon build --packages-select ros1_bridge --cmake-force-configure"
 
 # rmw_zenoh_cpp
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ros-kilted-rmw-zenoh-cpp \
+    ros-${ROS_DISTRO}-rmw-zenoh-cpp \
     && rm -rf /var/lib/apt/lists/*
+ENV ROS_DISTRO=${ROS_DISTRO}
 
 # Entrypoint
 COPY bridge_topics.yaml /bridge_topics.yaml
