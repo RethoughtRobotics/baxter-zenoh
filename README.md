@@ -16,7 +16,7 @@ Looking for Sawyer? Checkout the same project for Sawyer [sawyer_zenoh](https://
 
 ## Prerequisites
 
-- Ubuntu 24.04
+- Ubuntu 24.04 or 26.04
 - ROS 2 Jazzy, Kilted, or Lyrical installed and sourced (`source /opt/ros/<distro>/setup.bash`)
 - Docker
 - NetworkManager (`nmcli`), standard on Ubuntu Desktop
@@ -43,12 +43,12 @@ source ~/.bashrc   # or ~/.zshrc if you use zsh
 
 This installs the Ethernet profile, Zenoh middleware, and adds `baxter_start` / `bax_msgs` aliases to your shell.
 
-Then pull the Docker image:
+Then pull the Docker image for your ROS 2 distro (`jazzy`, `kilted`, or `latest` for Kilted):
 
 > **Note:** The image is about 10 GB - pulling takes roughly 3 minutes on a good connection.
 
 ```bash
-docker pull ghcr.io/rethoughtrobotics/baxter-zenoh:latest
+docker pull ghcr.io/rethoughtrobotics/baxter-zenoh:${ROS_DISTRO:-kilted}
 ```
 
 Your ROS 2 nodes need Baxter's message types, which live in
