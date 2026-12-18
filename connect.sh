@@ -19,8 +19,14 @@ fi
 # simulator, a viewer) would take it: the bridge would then route through it and lose the robot when
 # that tool's teardown stops it.
 if ss -ltnH 'sport = :7447' | grep -q .; then
-    echo "ERROR: a Zenoh router already listens on port 7447 (started by the simulator or a viewer)." >&2
-    echo "       Stop it first (BaxterSDK: scripts/teardown.sh), then start the bridge." >&2
+    BRIDGE_IDS=$(docker ps --format '{{.ID}} {{.Command}}' 2>/dev/null | awk '/run_bridge\.sh/{print $1}')
+    if [ -n "$BRIDGE_IDS" ]; then
+        # shellcheck disable=SC2086
+        echo "ERROR: a bridge container is already listening on port 7447. Stop it first: docker stop" $BRIDGE_IDS >&2
+    else
+        echo "ERROR: a Zenoh router already listens on port 7447 (started by the simulator or a viewer)." >&2
+        echo "       Stop it first (BaxterSDK: scripts/teardown.sh), then start the bridge." >&2
+    fi
     exit 1
 fi
 
