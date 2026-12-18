@@ -15,7 +15,7 @@ source /bridge_ws/install/local_setup.bash
 export RMW_IMPLEMENTATION=rmw_zenoh_cpp
 
 # Start zenoh daemon; silence benign cross-version token-interest noise while keeping real errors.
-RUST_LOG="${RUST_LOG:-error,zenoh::net::routing::dispatcher::token=off}" ros2 run rmw_zenoh_cpp rmw_zenohd &
+RUST_LOG="${RUST_LOG:-error,zenoh::net::routing::dispatcher::token=off,zenoh::net::routing::hat::peer=off}" ros2 run rmw_zenoh_cpp rmw_zenohd &
 ZENOHD_PID=$!
 trap 'kill "$ZENOHD_PID" 2>/dev/null; wait "$ZENOHD_PID" 2>/dev/null' EXIT
 
