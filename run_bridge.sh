@@ -41,8 +41,7 @@ rosparam load /bridge_topics.yaml
 
 # Hand camera settings, the default for everything that uses the robot. Baxter opens them on
 # auto exposure, which runs dim; exposure 40 is about auto's own shutter time, so gain 8
-# brightens them without more motion blur or lag (matched to the third_eye RealSense overhead,
-# 2026-10-07). Controls (baxter_core_msgs/CameraControl): 100 exposure 0-100, 101 gain 0-79,
+# brightens them without adding motion blur or lag. Controls (baxter_core_msgs/CameraControl): 100 exposure 0-100, 101 gain 0-79,
 # -1 = auto. Applied in the background once the camera service is up, so the bridge starts at once.
 # ROS 1 only: with the Kilted setup above also on PYTHONPATH, rosservice fails to import
 # (ROS 2's rosgraph_msgs shadows ROS 1's), so this runs in a clean environment.
