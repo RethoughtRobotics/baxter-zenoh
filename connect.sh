@@ -73,19 +73,25 @@ cleanup() { for p in "${BG_PIDS[@]}"; do kill "$p" 2>/dev/null; wait "$p" 2>/dev
 trap cleanup EXIT
 
 third_eye_running() {
-    pgrep -f "[c]omponent_container.*third_eye" >/dev/null
+    pgrep -f "[c]omponent_container.*third_eye|[r]ealsense2_camera_node.*third_eye" >/dev/null
 }
 if [[ -f "$ENV_SH" ]] && ! third_eye_running; then
+    CAMERA_LOG="${XDG_RUNTIME_DIR:-/tmp}/baxter_teleop/third_eye.log"
+    mkdir -p "$(dirname "$CAMERA_LOG")"
     if grep -qsE 'ZED|STEREOLABS' /sys/bus/usb/devices/*/product \
         || grep -qsx '2b03' /sys/bus/usb/devices/*/idVendor; then
-        CAMERA_LOG="${XDG_RUNTIME_DIR:-/tmp}/baxter_teleop/third_eye.log"
-        mkdir -p "$(dirname "$CAMERA_LOG")"
         echo "Starting ZED third_eye camera (log: $CAMERA_LOG)..."
         setsid bash -c "source '$ENV_SH' && exec ros2 launch baxter_interface third_eye_zed.launch.py" \
             > "$CAMERA_LOG" 2>&1 < /dev/null &
         BG_PIDS+=($!)
+    elif grep -qsE 'RealSense' /sys/bus/usb/devices/*/product; then
+        THIRD_EYE_YAML="${SDK_DIR}/src/baxter_interface/config/third_eye.yaml"
+        echo "Starting RealSense third_eye camera (log: $CAMERA_LOG)..."
+        setsid bash -c "source '$ENV_SH' && exec ros2 launch realsense2_camera rs_launch.py camera_namespace:=cameras camera_name:=third_eye config_file:='$THIRD_EYE_YAML'" \
+            > "$CAMERA_LOG" 2>&1 < /dev/null &
+        BG_PIDS+=($!)
     else
-        echo "WARNING: no ZED on USB, third_eye not started."
+        echo "WARNING: no ZED or RealSense camera detected on USB, third_eye not started."
     fi
 fi
 
