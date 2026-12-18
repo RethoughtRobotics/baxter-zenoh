@@ -5,28 +5,38 @@
 if [[ " $* " =~ \ (-h|--help)\  ]]; then sed -n '2,/^$/{/^#/s/^# \{0,1\}//p}' "$0"; exit 0; fi
 set -e
 
-IMAGE=ghcr.io/rethoughtrobotics/baxter-zenoh:latest
+# Detect host ROS 2 distro so the bridge image matches (jazzy or kilted; lyrical uses kilted bridge).
+if [[ -z "${ROS_DISTRO:-}" ]]; then
+    for _d in lyrical kilted jazzy; do
+        if [[ -f "/opt/ros/${_d}/setup.bash" ]]; then
+            ROS_DISTRO="$_d"
+            break
+        fi
+    done
+    unset _d
+fi
 
-# A second bridge echoes bidirectional topics back and forth and doubles every
-# arm command, which starves the robot link.
-RUNNING=$(docker ps -q --filter ancestor="$IMAGE")
+TAG="${BAXTER_BRIDGE_TAG:-}"
+if [[ -z "$TAG" ]]; then
+    case "${ROS_DISTRO:-}" in
+        jazzy) TAG="jazzy" ;;
+        kilted|lyrical) TAG="kilted" ;;
+        *) TAG="latest" ;;
+    esac
+fi
+IMAGE="ghcr.io/rethoughtrobotics/baxter-zenoh:${TAG}"
+
+# Check for any running bridge container regardless of image tag.
+RUNNING=$(docker ps --format '{{.ID}} {{.Command}}' 2>/dev/null | awk '/run_bridge\.sh/{print $1}')
 if [ -n "$RUNNING" ]; then
-    echo "ERROR: Baxter bridge already running (container $RUNNING). Stop it first: docker stop $RUNNING" >&2
+    # shellcheck disable=SC2086
+    echo "ERROR: Baxter bridge already running. Stop it first: docker stop" $RUNNING >&2
     exit 1
 fi
 
-# The bridge runs the one Zenoh router for the robot. A router another tool started on this port (the
-# simulator, a viewer) would take it: the bridge would then route through it and lose the robot when
-# that tool's teardown stops it.
 if ss -ltnH 'sport = :7447' | grep -q .; then
-    BRIDGE_IDS=$(docker ps --format '{{.ID}} {{.Command}}' 2>/dev/null | awk '/run_bridge\.sh/{print $1}')
-    if [ -n "$BRIDGE_IDS" ]; then
-        # shellcheck disable=SC2086
-        echo "ERROR: a bridge container is already listening on port 7447. Stop it first: docker stop" $BRIDGE_IDS >&2
-    else
-        echo "ERROR: a Zenoh router already listens on port 7447 (started by the simulator or a viewer)." >&2
-        echo "       Stop it first (BaxterSDK: scripts/teardown.sh), then start the bridge." >&2
-    fi
+    echo "ERROR: a Zenoh router already listens on port 7447 (started by the simulator or a viewer)." >&2
+    echo "       Stop it first (BaxterSDK: scripts/teardown.sh), then start the bridge." >&2
     exit 1
 fi
 
@@ -40,7 +50,23 @@ if ! ping -c1 -W2 10.42.0.2 &>/dev/null; then
 fi
 echo "Robot is reachable."
 
-SDK_DIR="$(realpath -m "$(dirname "$0")/../FinalProject/baxter_sdk")"
+# Resolve BaxterSDK workspace for optional ZED third_eye camera bringup.
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SDK_DIR="${BAXTER_SDK:-}"
+if [[ -z "$SDK_DIR" ]]; then
+    for _cand in \
+        "$(realpath -m "${SCRIPT_DIR}/../baxter_sdk")" \
+        "$HOME/BaxterSDK" \
+        "$HOME/FinalProject/_clean_ws/baxter_sdk" \
+        "$HOME/FinalProject/baxter_sdk"; do
+        if [[ -f "${_cand}/scripts/env.sh" ]]; then
+            SDK_DIR="$_cand"
+            break
+        fi
+    done
+    unset _cand
+fi
+
 ENV_SH="${SDK_DIR}/scripts/env.sh"
 BG_PIDS=()
 cleanup() { for p in "${BG_PIDS[@]}"; do kill "$p" 2>/dev/null; wait "$p" 2>/dev/null; done; }
@@ -49,7 +75,7 @@ trap cleanup EXIT
 third_eye_running() {
     pgrep -f "[c]omponent_container.*third_eye" >/dev/null
 }
-if ! third_eye_running; then
+if [[ -f "$ENV_SH" ]] && ! third_eye_running; then
     if grep -qsE 'ZED|STEREOLABS' /sys/bus/usb/devices/*/product \
         || grep -qsx '2b03' /sys/bus/usb/devices/*/idVendor; then
         CAMERA_LOG="${XDG_RUNTIME_DIR:-/tmp}/baxter_teleop/third_eye.log"
@@ -63,5 +89,5 @@ if ! third_eye_running; then
     fi
 fi
 
-echo "Starting bridge..."
+echo "Starting bridge ($IMAGE)..."
 docker run --rm --network=host "$IMAGE"
